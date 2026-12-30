@@ -7,7 +7,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.sales import DeliveryOrder, DeliveryOrderLine
+from app.models.sales import DeliveryOrder, DeliveryOrderLine, SalesOrder
 from app.repositories.base import BaseRepository
 
 
@@ -26,7 +26,7 @@ class DeliveryOrderRepository(BaseRepository[DeliveryOrder]):
             .options(
                 selectinload(DeliveryOrder.lines).selectinload(DeliveryOrderLine.sku),
                 selectinload(DeliveryOrder.lines).selectinload(DeliveryOrderLine.sales_order_line),
-                selectinload(DeliveryOrder.sales_order),
+                selectinload(DeliveryOrder.sales_order).selectinload(SalesOrder.customer),
                 selectinload(DeliveryOrder.warehouse),
                 selectinload(DeliveryOrder.deliverer),
             )

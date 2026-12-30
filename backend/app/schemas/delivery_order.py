@@ -6,6 +6,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.enums import ShippingAddressSource
+
 _decimal_cfg = ConfigDict(from_attributes=True, json_encoders={Decimal: str})
 
 
@@ -83,6 +85,9 @@ class DeliveryOrderDetail(DeliveryOrderResponse):
     remarks: Optional[str]
     warehouse_name: str = ""
     delivered_by_name: str = ""
+    # Read from the sales order, else the customer record; never stored on the DO.
+    shipping_address: Optional[str] = None
+    shipping_address_source: ShippingAddressSource = ShippingAddressSource.NONE
     lines: List[DeliveryOrderLineResponse] = []
 
     model_config = _decimal_cfg

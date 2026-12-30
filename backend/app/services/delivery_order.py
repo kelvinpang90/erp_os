@@ -32,10 +32,11 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationError,
 )
-from app.enums import SOStatus
+from app.enums import ShippingAddressSource, SOStatus
 from app.events import event_bus
 from app.events.types import DocumentStatusChanged
 from app.models.organization import User
+from app.models.partner import Customer
 from app.models.sales import (
     DeliveryOrder,
     DeliveryOrderLine,
@@ -62,6 +63,36 @@ _FOUR = Decimal("0.0001")
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 
+def _customer_address(customer: Customer) -> str:
+    """Join the customer's address fields into one line, skipping blank ones."""
+
+    def clean(value: Optional[str]) -> str:
+        return (value or "").strip()
+
+    city = clean(customer.city)
+    state = clean(customer.state)
+    if state.casefold() == city.casefold():  # e.g. Kuala Lumpur is both
+        state = ""
+    parts = [
+        clean(customer.address_line1),
+        clean(customer.address_line2),
+        f"{clean(customer.postcode)} {city}".strip(),
+        state,
+    ]
+    return ", ".join(part for part in parts if part)
+
+
+def _resolve_shipping_address(
+    so: SalesOrder,
+) -> tuple[Optional[str], ShippingAddressSource]:
+    """The order's own address wins; the customer record is only a fallback."""
+    if order_address := (so.shipping_address or "").strip():
+        return order_address, ShippingAddressSource.ORDER
+    if so.customer is not None and (address := _customer_address(so.customer)):
+        return address, ShippingAddressSource.CUSTOMER
+    return None, ShippingAddressSource.NONE
+
+
 def _to_response(do: DeliveryOrder) -> DeliveryOrderDetail:
     line_resps: list[DeliveryOrderLineResponse] = []
     for ln in do.lines or []:
@@ -79,6 +110,9 @@ def _to_response(do: DeliveryOrder) -> DeliveryOrderDetail:
     detail.lines = line_resps
     if do.sales_order is not None:
         detail.sales_order_no = do.sales_order.document_no
+        detail.shipping_address, detail.shipping_address_source = (
+            _resolve_shipping_address(do.sales_order)
+        )
     if do.warehouse is not None:
         detail.warehouse_name = do.warehouse.name
     if do.deliverer is not None:

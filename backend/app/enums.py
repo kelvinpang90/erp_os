@@ -50,6 +50,14 @@ class DOStatus(str, enum.Enum):
     CANCELLED = "CANCELLED"
 
 
+class ShippingAddressSource(str, enum.Enum):
+    """Where a delivery order's displayed address came from (not persisted)."""
+
+    ORDER = "ORDER"
+    CUSTOMER = "CUSTOMER"
+    NONE = "NONE"
+
+
 class InvoiceType(str, enum.Enum):
     INVOICE = "INVOICE"
     SELF_BILLED = "SELF_BILLED"
