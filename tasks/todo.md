@@ -850,3 +850,9 @@ SSE（Server-Sent Events，服务器推送事件）= HTTP 协议上的"单向流
 - 起因：同一台 VPS 上，另一个项目部署成功后的 `docker image prune` 正好落在别的项目 `compose pull` 的几秒里，containerd 报 `content digest not found` / `failed to extract layer`，部署失败（2026-10-27、11-03、11-14 三次）。决定：主机上所有用 docker 部署的项目共用一把 `flock`，部署一个接一个跑。约定登记在 vps_infra README「部署串行化」。
 - 改动：`.github/workflows/deploy.yml` 的 SSH 内联脚本开头取锁，最多等 300 秒，等不到就在动任何东西之前失败（重跑该 job 即可）；`command_timeout` 从默认 10m 调到 13m，留出等锁时间。
 - 验证：在 WSL（Ubuntu 24.04，真 `flock`）按 appleboy/ssh-action v1.0.3（drone-ssh 1.7.3）的方式拼出脚本，用假 docker / git 跑，bash、dash 都过：锁空闲直接过；被占时打印持锁方并等待，释放后继续；超时时非零退出、没调用任何 git / docker；锁文件不可写时退回只读打开照样能锁；与另一个项目同时跑时，后到的一方排队。
+
+## 发货单详情页显示收货地址（2026-12-30，Kelvin 同日确认视觉稿）
+
+- 起因：WhatsApp 机器人下单后自动建的发货单看不到收货地址；地址只在销售单上，老客户的销售单也常常没填。
+- 改动：发货单详情接口多返回 `shipping_address` 与 `shipping_address_source`（ORDER / CUSTOMER / NONE）：先用销售单的，空白时用客户档案的，都没有就写明没有。只读取，不改表、不写回订单。页面照 `docs/design/do-shipping-address-*` 做；手机宽度由写死三列改为单列。
+- 验证：单测 6 条先红后绿；本地临时 MySQL / Redis 上走真实接口建单，三种情况的 POST、GET 与页面都核对过。

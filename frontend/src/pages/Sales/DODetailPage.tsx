@@ -1,6 +1,6 @@
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { ProDescriptions } from '@ant-design/pro-components'
-import { Button, Card, Space, Spin, Table, Typography, message } from 'antd'
+import { Button, Card, Space, Spin, Table, Tag, Typography, message, theme } from 'antd'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -35,6 +35,8 @@ interface DODetail {
   tracking_no?: string | null
   delivered_by?: number | null
   delivered_by_name: string
+  shipping_address: string | null
+  shipping_address_source: 'ORDER' | 'CUSTOMER' | 'NONE'
   remarks?: string | null
   created_by?: number | null
   created_at: string
@@ -46,6 +48,7 @@ export default function DODetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { t } = useTranslation(['delivery_order', 'common'])
+  const { token } = theme.useToken()
   const [doc, setDoc] = useState<DODetail | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -143,7 +146,7 @@ export default function DODetailPage() {
           </Button>
         }
       >
-        <ProDescriptions column={3}>
+        <ProDescriptions column={{ xs: 1, sm: 3 }}>
           <ProDescriptions.Item label={t('sales_order')}>
             {doc.sales_order_no}
           </ProDescriptions.Item>
@@ -161,6 +164,20 @@ export default function DODetailPage() {
           </ProDescriptions.Item>
           <ProDescriptions.Item label={t('delivered_by')}>
             {doc.delivered_by_name || (doc.delivered_by ? `User #${doc.delivered_by}` : '—')}
+          </ProDescriptions.Item>
+          <ProDescriptions.Item label={t('shipping_address')} span={3}>
+            {doc.shipping_address_source === 'NONE' ? (
+              <span style={{ color: token.gold8 }}>{t('shipping_address_missing')}</span>
+            ) : (
+              <span>
+                {doc.shipping_address}
+                {doc.shipping_address_source === 'CUSTOMER' && (
+                  <Tag style={{ marginInlineStart: 8, marginInlineEnd: 0 }}>
+                    {t('shipping_address_from_customer')}
+                  </Tag>
+                )}
+              </span>
+            )}
           </ProDescriptions.Item>
           <ProDescriptions.Item label={t('common:createdAt')}>
             {new Date(doc.created_at).toLocaleString('en-MY')}
